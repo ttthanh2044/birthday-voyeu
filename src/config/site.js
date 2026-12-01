@@ -71,19 +71,19 @@ export const siteConfig = {
     }
   },
   "timing": {
-    "unlock": 2.8,
-    "intro": 7,
-    "memoryIntro": 5,
-    "photo": 7,
-    "journey": 7,
-    "cake": 4,
-    "quiet": 5,
-    "envelope": 3.6,
-    "letterCharsPerSecond": 26,
-    "letterParagraphPause": 1.4,
+    "unlock": 2.4,
+    "intro": 6.2,
+    "memoryIntro": 4.4,
+    "photo": 6.2,
+    "journey": 6.3,
+    "cake": 3.6,
+    "quiet": 4.3,
+    "envelope": 3.2,
+    "letterCharsPerSecond": 29,
+    "letterParagraphPause": 1.2,
     "letterHold": 8,
     "readingWpm": 195,
-    "transition": 0.75
+    "transition": 0.65
   },
   "copy": {
     "gate": "Sinh nhật em",

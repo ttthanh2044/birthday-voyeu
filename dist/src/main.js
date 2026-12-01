@@ -26,24 +26,88 @@ function mount(s){const old=stage.firstElementChild;outgoing?.remove();outgoing=
  root.querySelector('.note-toggle')?.addEventListener('click',e=>{const n=root.querySelector('.hidden-note'),show=n.hidden;n.hidden=!show;e.currentTarget.setAttribute('aria-expanded',String(show));if(show){noteWasPlaying=running;sound.cue('note');pause();e.currentTarget.textContent='Đóng lời nhắn';}else{e.currentTarget.textContent='Đọc lời nhắn';if(noteWasPlaying)resume();} });
  root.querySelector('.show-letter')?.addEventListener('click',()=>{clock.elapsed=s.start+s.ink.signatureAt;render();hold('letter');});
  root.querySelector('.finish-letter')?.addEventListener('click',()=>release('letter'));
- root.querySelector('.follow-ink')?.addEventListener('click',()=>{follow=true;root.querySelector('.follow-ink').hidden=true;});
- const scroll=root.querySelector('.letter-scroll');['wheel','touchstart','keydown'].forEach(name=>scroll?.addEventListener(name,()=>{follow=false;root.querySelector('.follow-ink').hidden=signatureShown;},{passive:true}));
+ const scroll=root.querySelector('.letter-scroll');
+ if(scroll){
+  const followButton=root.querySelector('.follow-ink');
+  const stopFollowing=()=>{if(signatureShown)return;follow=false;followButton.hidden=false;};
+  scroll.addEventListener('wheel',stopFollowing,{passive:true});
+  scroll.addEventListener('touchmove',stopFollowing,{passive:true});
+  scroll.addEventListener('keydown',e=>{if(['ArrowDown','ArrowUp','PageDown','PageUp','Home','End',' '].includes(e.key))stopFollowing();});
+  followButton.addEventListener('click',()=>{follow=true;followButton.hidden=true;drawInk(s,clock.elapsed-s.start,true);});
+ }
  root.querySelector('.reread')?.addEventListener('click',readAgain);root.querySelector('.replay-story')?.addEventListener('click',replay);
  if(s.kind==='envelope'&&completed.has('envelope'))root.classList.add('is-open');if(s.kind==='cake'&&completed.has('cake'))setBlown(root);capture();sound.cue(s.kind);
 }
-function hold(kind){waiting=kind;running=false;clock.pause();cancelAnimationFrame(raf);updateControls();}
-function setBlown(root){root.classList.add('is-blown');root.querySelector('.cake-object').style.animation='none';root.querySelector('.wish-before').hidden=true;root.querySelector('.wish-after').hidden=false;root.querySelector('.candle-trigger').disabled=true;root.querySelector('.candle-trigger').textContent='Đã thổi nến';}
-function release(kind){if(waiting!==kind)return;completed.add(kind);waiting=null;sound.prime();if(kind==='envelope'){stage.firstElementChild.classList.add('is-open');stage.querySelector('.envelope-trigger').disabled=true;stage.querySelector('.open-hint').textContent='Đang mở thư…';capture();clock.elapsed=current.start;}if(kind==='cake'){setBlown(stage.firstElementChild);capture();clock.elapsed=current.start;sound.cue('blow');}if(kind==='letter'){clock.elapsed=timeline.at(-1).start;render();}else sound.cue(kind);resume();}
-function drawInk(s,local){const root=stage.firstElementChild,rows=root.querySelectorAll('.letter-paragraph'),scroll=root.querySelector('.letter-scroll');let active=null;for(let i=0;i<s.ink.rows.length;i++){const row=s.ink.rows[i];let count=0;while(count<row.times.length&&row.times[count]<=local)count++;const value=row.units.slice(0,count).join('');if(rows[i].textContent!==value)rows[i].textContent=value;if(count>0&&count<row.units.length)active=rows[i];}
- if(clock.elapsed>=s.start+s.ink.signatureAt&&!signatureShown){signatureShown=true;root.querySelector('.paper-footer').classList.add('signed');root.querySelector('.finish-letter').hidden=false;root.querySelector('.show-letter').hidden=true;root.querySelector('.reading-status').textContent='Em có thể đọc lại trước khi gấp thư.';root.querySelector('.follow-ink').hidden=true;}
- if(follow){let target=0;if(signatureShown)target=scroll.scrollHeight;else if(active){const range=document.createRange();range.selectNodeContents(active);range.collapse(false);const rect=range.getBoundingClientRect();if(rect.height)target=scroll.scrollTop+rect.bottom-scroll.getBoundingClientRect().top-scroll.clientHeight*.7;}
- target=Math.max(0,Math.min(target,scroll.scrollHeight-scroll.clientHeight));scroll.scrollTop+=reduced.matches?target-scroll.scrollTop:(target-scroll.scrollTop)*.16;}
+function hold(kind){
+ waiting=kind;running=false;clock.pause();cancelAnimationFrame(raf);
+ if(kind==='cake')stage.querySelector('.candle-trigger').disabled=false;
+ updateControls();
+}
+function setBlown(root){
+ root.classList.add('is-blown');
+ const button=root.querySelector('.candle-trigger');
+ button.disabled=true;
+ button.textContent='Đã thổi nến';
+}
+function release(kind){
+ if(waiting!==kind)return;
+ completed.add(kind);waiting=null;sound.prime();
+ if(kind==='letter'){
+  clock.elapsed=timeline.at(-1).start;render();
+ }else{
+  const root=stage.firstElementChild;
+  if(kind==='cake')setBlown(root);
+  else{
+   root.classList.add('is-open');
+   root.querySelector('.envelope-trigger').disabled=true;
+   root.querySelector('.open-hint').textContent='Đang mở thư…';
+  }
+  capture();clock.elapsed=current.start;
+  sound.cue(kind==='cake'?'blow':kind);
+ }
+ resume();
+}
+function drawInk(s,local,snap=false){
+ const root=stage.firstElementChild;
+ const rows=root.querySelectorAll('.letter-paragraph'),scroll=root.querySelector('.letter-scroll');
+ let latest=null;
+ for(let i=0;i<s.ink.rows.length;i++){
+  const row=s.ink.rows[i];
+  let count=0;
+  while(count<row.times.length&&row.times[count]<=local)count++;
+  const value=row.units.slice(0,count).join('');
+  if(rows[i].textContent!==value)rows[i].textContent=value;
+  if(value.trimEnd())latest=rows[i].firstChild;
+ }
+
+ if(clock.elapsed>=s.start+s.ink.signatureAt&&!signatureShown){
+  signatureShown=true;
+  root.querySelector('.paper-footer').classList.add('signed');
+  root.querySelector('.finish-letter').hidden=false;
+  root.querySelector('.show-letter').hidden=true;
+  root.querySelector('.reading-status').textContent='Em có thể đọc lại trước khi gấp thư.';
+  root.querySelector('.follow-ink').hidden=true;
+  if(follow)scroll.scrollTo({top:scroll.scrollHeight,behavior:reduced.matches?'instant':'smooth'});
+ }
+ if(!follow||signatureShown)return;
+ if(!latest){if(snap)scroll.scrollTop=0;return;}
+
+ const range=document.createRange();
+ range.selectNodeContents(latest);
+ range.setEnd(latest,latest.data.trimEnd().length);
+ const line=Array.from(range.getClientRects()).at(-1);
+ if(!line)return;
+ const visibleBottom=line.bottom-scroll.getBoundingClientRect().top;
+ const delta=Math.ceil(visibleBottom-scroll.clientHeight*.74);
+ if(snap||reduced.matches||visibleBottom>scroll.clientHeight){
+  if(snap||delta>0)scroll.scrollTop+=delta;
+ }else if(delta>0)scroll.scrollTop+=Math.ceil(delta*.2);
 }
 function render(dt=0){const boundary=interactionBoundary(timeline,clock.elapsed,completed);if(boundary)clock.elapsed=boundary.at;
  const s=locate(timeline,clock.elapsed);if(current!==s)mount(s);const local=Math.max(0,clock.elapsed-s.start);for(const a of animations)a.currentTime=local*1000;if(s.kind==='letter')drawInk(s,local);
  if(outgoing){const t=local/config.timing.transition;if(t>=1||reduced.matches){outgoing.remove();outgoing=null;Object.assign(stage.firstElementChild.style,{clipPath:'',opacity:'',transform:''})}else{const f=transitionFrame(s,t);Object.assign(stage.firstElementChild.style,f.incoming);Object.assign(outgoing.style,f.outgoing)}}
  sound.update(s.volume,dt);const progress=controls.querySelector('#progress');if(progress){const v=Math.min(1,clock.elapsed/timeline.at(-1).start);progress.firstElementChild.style.transform=`scaleX(${v})`;progress.setAttribute('aria-valuenow',String(Math.round(v*100)))}
- if(boundary){if(s.kind==='letter'){const scroll=stage.querySelector('.letter-scroll');if(follow)scroll.scrollTo({top:scroll.scrollHeight,behavior:reduced.matches?'instant':'smooth'});}hold(boundary.kind);}
+ if(boundary)hold(boundary.kind);
  if(s.kind==='ending'&&local>=3){ended=true;pause();sound.pause();updateControls();}
 }
 function tick(now){if(!running)return;const dt=Math.min(.1,(now-lastFrame)/1000);lastFrame=now;clock.tick(now);render(dt);if(running)raf=requestAnimationFrame(tick);}
