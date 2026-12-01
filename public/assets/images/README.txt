@@ -1,0 +1,1 @@
+Sáu ảnh WebP từ ảnh thật người gửi cung cấp. Thứ tự trình chiếu được xác định duy nhất trong src/config/site.js: 2, 5, 3, 1, 6, 4. Ảnh JFIF gốc được giữ trong photo-originals/ (không đưa lên hosting). Thay ảnh hoặc thêm ảnh bằng cách cập nhật cấu hình.

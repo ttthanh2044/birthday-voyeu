@@ -1,0 +1,2 @@
+acoustic-original.mp3 — original synthetic acoustic-style instrumental, generated for this project with scripts/generate-score.py. No third-party recording or samples used.
+If you replace it with your own recording, verify the right to distribute and document the source/license here.
